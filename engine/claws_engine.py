@@ -8,14 +8,14 @@ Merged from cards/_render_lilly_pool.py (live compositor), cards/build_cards.py
 (power bands, rarity ladder) and the 9-24 equipment rebake script.
 
 Locks kept exactly as the live line:
-  * art clipped to the hard *_art-well_mask; frame/trim always on top
+  * art clipped to the hard art_mask; frame/trim always on top
   * face-first cover fit: pin the top, crop only from the bottom
   * isolated cutouts sit on the dark period wash (no white pad)
-  * type label on *_Type_Mask; shared gold fist + number on *_Power_Mask
+  * type label on type_mask; shared gold fist + number on power_mask
     (equipment: Helben seat. Other types, Samuel 2026-10-03: fist dy 0,
     number centred on its own ink)
   * blood drops at 1.5x body size, bottom right of the description
-  * description inset to *_discription_mask; deck banner stretched in the top bar
+  * description inset to description_mask; deck banner stretched in the top bar
   * gem blanks with real texture wash: 36% title, ~20% description
   * Blood rarity: blood.jpg wash at 36% (explicit desc_wash wins)
 Per-card art controls (new): art_zoom (1.0), art_dx / art_dy (pixels).
@@ -197,114 +197,28 @@ def card_type(spec) -> str:
     k = str(spec.get("card_kind") or "").strip().lower()
     return KIND_ALIASES.get(k, k)
 
-MASK_FOR = {
-    "MAGIC": MASKS / "Magic_mask.jpg",
-    "PHYSICAL": MASKS / "Physical_mask.jpg",
-    "PSYCHIC": MASKS / "Psychic_mask.jpg",
-    "SHADOW": MASKS / "Shadow_mask.jpg",
-    "RELIGION": MASKS / "Religion_mask.jpg",
-    "CHIVALRY": MASKS / "Chivalry_mask.jpg",
-}
-
-ART_WELL_FOR = {
-    "MAGIC": MASKS / "Magic_art-well_mask.png",
-    "PHYSICAL": MASKS / "Physical_art-well_mask.png",
-    "PSYCHIC": MASKS / "Psychic_art-well_mask.png",
-    "SHADOW": MASKS / "Shadow_art-well_mask.png",
-    "RELIGION": MASKS / "Religion_art-well_mask.png",
-    "CHIVALRY": MASKS / "Chivalry_art-well_mask.png",
-    "GERMAN": MASKS / "German_art-well_mask.png",
-    "SOVIET": MASKS / "Soviet_art-well_mask.png",
-}
-
-# Samuel Type_Mask = type-bar left pocket (was Name_Mask) (brain+TYPE), NOT title parchment.
-TYPE_MASK_FOR = {
-    "MAGIC": MASKS / "Magic_Type_Mask.png",
-    "PHYSICAL": MASKS / "Physical_Type_Mask.png",
-    "PSYCHIC": MASKS / "Psychic_Type_Mask.png",
-    "SHADOW": MASKS / "Shadow_Type_Mask.png",
-    "RELIGION": MASKS / "Religion_Type_Mask.png",
-    "CHIVALRY": MASKS / "Chivalry_Type_Mask.png",
-    "GERMAN": MASKS / "German_Type_Mask.png",
-    "SOVIET": MASKS / "Soviet_Type_Mask.png",
-}
-
-# Aya Power_Mask = purple right pocket (fist + number).
-POWER_MASK_FOR = {
-    "MAGIC": MASKS / "Magic_Power_Mask.png",
-    "PHYSICAL": MASKS / "Physical_Power_Mask.png",
-    "PSYCHIC": MASKS / "Psychic_Power_Mask.png",
-    "SHADOW": MASKS / "Shadow_Power_Mask.png",
-    "RELIGION": MASKS / "Religion_Power_Mask.png",
-    "CHIVALRY": MASKS / "Chivalry_Power_Mask.png",
-    "GERMAN": MASKS / "German_Power_Mask.png",
-    "SOVIET": MASKS / "Soviet_Power_Mask.png",
-}
-
-# Samuel discription_mask = parchment DESCRIPTION/Flavor/blood pocket (filename spelling locked).
-DESCRIPTION_MASK_FOR = {
-    "MAGIC": MASKS / "Magic_discription_mask.png",
-    "PHYSICAL": MASKS / "Physical_discription_mask.png",
-    "PSYCHIC": MASKS / "Psychic_discription_mask.png",
-    "SHADOW": MASKS / "Shadow_discription_mask.png",
-    "RELIGION": MASKS / "Religion_discription_mask.png",
-    "CHIVALRY": MASKS / "Chivalry_discription_mask.png",
-    "GERMAN": MASKS / "German_discription_mask.png",
-    "SOVIET": MASKS / "Soviet_discription_mask.png",
-}
-
-# Samuel title_mask = name parchment under deck banner.
-TITLE_MASK_FOR = {
-    "MAGIC": MASKS / "Magic_title_mask.png",
-    "PHYSICAL": MASKS / "Physical_title_mask.png",
-    "PSYCHIC": MASKS / "Psychic_title_mask.png",
-    "SHADOW": MASKS / "Shadow_title_mask.png",
-    "RELIGION": MASKS / "Religion_title_mask.png",
-    "CHIVALRY": MASKS / "Chivalry_title_mask.png",
-    "GERMAN": MASKS / "German_title_mask.png",
-    "SOVIET": MASKS / "Soviet_title_mask.png",
-}
-
-
-
-# Legacy combined mask (fallback only).
-NAME_POWER_MASK_FOR = {
-    "MAGIC": MASKS / "Magic_Name_&_Power_Mask.png",
-    "PHYSICAL": MASKS / "Physical_Name_&_Power_Mask.png",
-    "PSYCHIC": MASKS / "Psychic_Name_&_Power_Mask.png",
-    "SHADOW": MASKS / "Shadow_Name_&_Power_Mask.png",
-    "RELIGION": MASKS / "Religion_Name_&_Power_Mask.png",
-    "CHIVALRY": MASKS / "Chivalry_Name_&_Power_Mask.png",
-    "GERMAN": MASKS / "German_Name_&_Power_Mask.png",
-    "SOVIET": MASKS / "Soviet_Name_&_Power_Mask.png",
-}
-
-
-
-
-
-
-
-
 # Samuel 2026-12-01: the blanks made by tools/blank_builder all share Lilly's card dimensions (PSYCHIC geometry),
-# so every type uses the same new masks (art well, trim chrome, title, type, power, description). Samuel keeps
+# so every type uses the same masks (art well, trim chrome, title, type, power, description). Samuel keeps
 # copies at the front of assets/art/masks (art_mask.png, psychic_trim_mask_3.png, title_mask.png, type_mask.png,
 # power_mask.png, description_mask.png); the originals are in assets/art/masks/sections/psychic (fallback).
-# The old per-type masks are in assets/art/masks/old/ and the old blanks in
-# assets/blanks/_older_versions/before_blank_builder_20261201/: going back means moving both back and setting False.
+# Samuel 2026-12-03: the old per-type masks and blanks are gone, so this is the only layout, and the old
+# per-type mask file names were taken out of the engine. Every type reads the same six masks below.
 UNIFIED_LAYOUT = True
-if UNIFIED_LAYOUT:
-    SECTION_MASKS = MASKS / "sections" / "psychic"
-    for _d, _name in ((MASK_FOR, "psychic_trim_mask_3.png"), (ART_WELL_FOR, "art_mask.png"),
-                      (TYPE_MASK_FOR, "type_mask.png"), (POWER_MASK_FOR, "power_mask.png"),
-                      (DESCRIPTION_MASK_FOR, "description_mask.png"), (TITLE_MASK_FOR, "title_mask.png"),
-                      (NAME_POWER_MASK_FOR, None)):
-        _p = _d["PSYCHIC"]
-        if _name:
-            _p = next((p for p in (MASKS / _name, SECTION_MASKS / _name) if p.exists()), _p)
-        for _k in ("MAGIC", "PHYSICAL", "PSYCHIC", "SHADOW", "RELIGION", "CHIVALRY", "GERMAN", "SOVIET"):
-            _d[_k] = _p
-    del _d, _name, _p, _k
+SECTION_MASKS = MASKS / "sections" / "psychic"
+MASK_TYPES = ("MAGIC", "PHYSICAL", "PSYCHIC", "SHADOW", "RELIGION", "CHIVALRY", "GERMAN", "SOVIET")
+
+
+def _unified_mask(name: str) -> Path:
+    """assets/art/masks/<name>, else the original in sections/psychic."""
+    return next((p for p in (MASKS / name, SECTION_MASKS / name) if p.exists()), MASKS / name)
+
+
+MASK_FOR = dict.fromkeys(MASK_TYPES, _unified_mask("psychic_trim_mask_3.png"))   # trim chrome
+ART_WELL_FOR = dict.fromkeys(MASK_TYPES, _unified_mask("art_mask.png"))
+TYPE_MASK_FOR = dict.fromkeys(MASK_TYPES, _unified_mask("type_mask.png"))         # type-bar left pocket
+POWER_MASK_FOR = dict.fromkeys(MASK_TYPES, _unified_mask("power_mask.png"))       # fist + number pocket
+DESCRIPTION_MASK_FOR = dict.fromkeys(MASK_TYPES, _unified_mask("description_mask.png"))
+TITLE_MASK_FOR = dict.fromkeys(MASK_TYPES, _unified_mask("title_mask.png"))       # name parchment under the banner
 
 
 def deck_box():
@@ -1069,8 +983,8 @@ def pocket_is_gold(card: Image.Image, bbox) -> bool:
 
 
 def power_mask_for(spec):
-    """Power_Mask for this card. A blank-specific <Type>_Power_Mask__<blank stem>.png wins when its
-    drawn pocket sits elsewhere (Overlay / QC 2026-10-03: peridot_damian), else the type mask."""
+    """power_mask for this card. A blank-specific power_mask__<blank stem>.png (next to power_mask.png)
+    wins when that blank's drawn pocket sits elsewhere, else power_mask.png."""
     base = POWER_MASK_FOR.get(str(spec.get("type", "")).upper())
     if base is None:
         return None
@@ -1266,16 +1180,8 @@ def apply_hard_mask(overlay: Image.Image, mask_path: Path, thr: int = 128) -> Im
     return Image.fromarray(oa, "RGBA")
 
 
-def apply_name_power_mask(overlay: Image.Image, type_name: str) -> Image.Image:
-    """Legacy fallback: hard-clip to combined Name_&_Power_Mask."""
-    path = NAME_POWER_MASK_FOR.get(type_name.upper())
-    if not path or not path.exists():
-        return overlay
-    return apply_hard_mask(overlay, path, thr=100)
-
-
 def description_gem_wash(card: Image.Image, type_name: str, gem_name: str | None, strength: float = 0.36, desc_strength: float | None = None) -> Image.Image:
-    """Gem wash: real texture overlay through title_mask ~strength + discription_mask ~0.55x; full desc wash incl. blood drops."""
+    """Gem wash: real texture overlay through title_mask ~strength + description_mask ~0.55x; full desc wash incl. blood drops."""
     if not gem_name or (strength <= 0 and not desc_strength):
         return card
     # wash_tex / direct texture filename (e.g. blood.jpg) wins; else gem→texture map; else gem blank
@@ -1379,7 +1285,7 @@ def render_image(spec):
     type_bbox = white_bbox(type_mask) or TYPE_BOX
     power_bbox = white_bbox(power_mask) or POWER_BOX
 
-    # Type chrome: center in Name_Mask pocket only, then hard-clip.
+    # Type chrome: center in the type_mask pocket only, then hard-clip.
     type_ov = Image.new("RGBA", card.size, (0, 0, 0, 0))
     tb = _shift(type_bbox, off["type"])  # placement only; the mask below still clips where it is
     bar = type_bar_for(typ)
@@ -1396,8 +1302,6 @@ def render_image(spec):
     boxes["type"] = type_bbox; ink["type"] = type_ov.getchannel("A").getbbox()
     if type_mask and type_mask.exists():
         type_ov = apply_hard_mask(type_ov, type_mask, thr=128)
-    else:
-        type_ov = apply_name_power_mask(type_ov, typ)
     card = Image.alpha_composite(card.convert("RGBA"), type_ov).convert("RGB")
 
     # Power chrome: fist + number on Power_Mask pocket only (size/pos still Samuel's call).
@@ -1416,8 +1320,6 @@ def render_image(spec):
     ink["power"] = power_ov.getchannel("A").getbbox()
     if power_mask and power_mask.exists():
         power_ov = apply_hard_mask(power_ov, power_mask, thr=128)
-    else:
-        power_ov = apply_name_power_mask(power_ov, typ)
     card = Image.alpha_composite(card.convert("RGBA"), power_ov).convert("RGB")
     draw = ImageDraw.Draw(card)
     desc_mask = DESCRIPTION_MASK_FOR.get(typ)
