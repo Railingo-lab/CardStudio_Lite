@@ -45,6 +45,37 @@ RETIRED_JSON = STUDIO / "cards_RETIRED.json"  # Delete moves cards here (2026-11
 SETTINGS_JSON = STUDIO / "studio_settings.json"
 RENDER_LOCK = threading.Lock()
 APP_TITLE = "Claws Card Studio"
+IS_WIN = os.name == "nt"
+# Window fonts (CardStudio_Linux): Windows keeps Segoe UI / Palatino Linotype exactly as before; elsewhere the
+# first installed family in each list is used (picked in Studio._style, once Tk is running).
+UI_FONT, UI_SEMI, TEXT_FONT = "Segoe UI", ("Segoe UI Semibold",), "Palatino Linotype"
+_UI_FAMILIES = ("Segoe UI", "Noto Sans", "Ubuntu", "Cantarell", "DejaVu Sans", "Liberation Sans")
+_TEXT_FAMILIES = ("Palatino Linotype", "P052", "TeX Gyre Pagella", "URW Palladio L", "Gelasio", "DejaVu Serif")
+
+
+def pick_window_fonts(root):
+    global UI_FONT, UI_SEMI, TEXT_FONT
+    if IS_WIN:
+        return
+    have = set(tkfont.families(root))
+    UI_FONT = next((f for f in _UI_FAMILIES if f in have), "TkDefaultFont")
+    UI_SEMI = (UI_FONT,)  # used as UI_SEMI + (size, "bold") below
+    TEXT_FONT = next((f for f in _TEXT_FAMILIES if f in have), "TkTextFont")
+
+
+def semi(size):
+    """The semibold heading font: Segoe UI Semibold on Windows, the bold UI font elsewhere."""
+    return UI_SEMI + (size,) if IS_WIN else (UI_FONT, size, "bold")
+
+
+def open_path(p):
+    """Open a file or folder in the system viewer (Explorer, Finder, or xdg-open on Linux)."""
+    if IS_WIN:
+        os.startfile(str(p))
+    else:
+        import subprocess
+        subprocess.Popen(["open" if sys.platform == "darwin" else "xdg-open", str(p)],
+                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
 CHAR_GROUPS = [("lilly", "Lilly"), ("bella", "Bella / Isabella"), ("ida", "Ida"), ("andreas", "Andreas"),
                ("damian", "Damian"), ("grigori", "Grigori"), ("chad", "Chadovsky")]
@@ -357,7 +388,9 @@ class Studio:
         root.geometry("1500x920")
         root.minsize(1100, 700)
         try: root.state("zoomed")
-        except tk.TclError: pass
+        except tk.TclError:
+            try: root.attributes("-zoomed", True)  # Linux (X11) spelling of "fill the screen"
+            except tk.TclError: pass
         self._style()
         self._build()
         self.refresh_list()
@@ -381,19 +414,20 @@ class Studio:
             o.unlink()
 
     def _style(self):
+        pick_window_fonts(self.root)
         st = ttk.Style()
         try: st.theme_use("clam")
         except tk.TclError: pass
         bg = "#221a17"; fg = "#eadfc8"
         self.root.configure(bg=bg)
-        st.configure(".", background=bg, foreground=fg, fieldbackground="#f3ead6", font=("Segoe UI", 10))
+        st.configure(".", background=bg, foreground=fg, fieldbackground="#f3ead6", font=(UI_FONT, 10))
         st.configure("TLabel", background=bg, foreground=fg)
-        st.configure("Head.TLabel", font=("Segoe UI Semibold", 11), foreground="#d6b04a")
+        st.configure("Head.TLabel", font=semi(11), foreground="#d6b04a")
         st.configure("Warn.TLabel", foreground="#ff9a7a")
         st.configure("Dim.TLabel", foreground="#a99a86")
         st.configure("TFrame", background=bg)
         st.configure("TLabelframe", background=bg, foreground="#d6b04a")
-        st.configure("TLabelframe.Label", background=bg, foreground="#d6b04a", font=("Segoe UI Semibold", 10))
+        st.configure("TLabelframe.Label", background=bg, foreground="#d6b04a", font=semi(10))
         st.configure("TCheckbutton", background=bg, foreground=fg)
         st.configure("TRadiobutton", background=bg, foreground=fg)
         st.map("TRadiobutton", background=[("active", bg)], foreground=[("disabled", "#6f6254")],
@@ -402,9 +436,9 @@ class Studio:
                indicatorbackground=[("selected", "#d6b04a"), ("!selected", "#f3ead6")],
                indicatorforeground=[("selected", "#2a1c12")])
         st.configure("TButton", padding=(8, 4))
-        st.configure("Accent.TButton", font=("Segoe UI Semibold", 10))
-        st.configure("Treeview", background="#f3ead6", fieldbackground="#f3ead6", foreground="#2a1c12", rowheight=int(tkfont.Font(root=self.root, family="Segoe UI", size=10).metrics("linespace") * 1.45))
-        st.configure("Treeview.Heading", font=("Segoe UI Semibold", 9))
+        st.configure("Accent.TButton", font=semi(10))
+        st.configure("Treeview", background="#f3ead6", fieldbackground="#f3ead6", foreground="#2a1c12", rowheight=int(tkfont.Font(root=self.root, family=UI_FONT, size=10).metrics("linespace") * 1.45))
+        st.configure("Treeview.Heading", font=semi(9))
         st.configure("TCombobox", fieldbackground="#f3ead6", foreground="#2a1c12")
         st.configure("TEntry", foreground="#2a1c12")
         st.configure("TSpinbox", foreground="#2a1c12", fieldbackground="#f3ead6")
@@ -532,10 +566,10 @@ class Studio:
         tf = ttk.LabelFrame(form, text="Text", padding=6); tf.grid(row=r, column=0, columnspan=4, sticky="ew", pady=(0, 6)); r += 1
         tf.columnconfigure(0, weight=1)
         ttk.Label(tf, text="Description").grid(row=0, column=0, sticky="w")
-        self.text_w = tk.Text(tf, height=5, wrap="word", font=("Palatino Linotype", 11), bg="#f3ead6", fg="#2a1c12", insertbackground="#2a1c12")
+        self.text_w = tk.Text(tf, height=5, wrap="word", font=(TEXT_FONT, 11), bg="#f3ead6", fg="#2a1c12", insertbackground="#2a1c12")
         self.text_w.grid(row=1, column=0, sticky="ew")
         ttk.Label(tf, text="Flavor (no quote marks needed)").grid(row=2, column=0, sticky="w", pady=(4, 0))
-        self.flavor_w = tk.Text(tf, height=2, wrap="word", font=("Palatino Linotype", 11, "italic"), bg="#f3ead6", fg="#2a1c12", insertbackground="#2a1c12")
+        self.flavor_w = tk.Text(tf, height=2, wrap="word", font=(TEXT_FONT, 11, "italic"), bg="#f3ead6", fg="#2a1c12", insertbackground="#2a1c12")
         self.flavor_w.grid(row=3, column=0, sticky="ew")
         for w in (self.text_w, self.flavor_w):
             w.bind("<<Modified>>", self._text_modified)
@@ -685,15 +719,18 @@ class Studio:
         self.canvas.bind("<B1-Motion>", self._drag_move)
         self.canvas.bind("<ButtonRelease-1>", self._drag_end)
         self.canvas.bind("<MouseWheel>", self._wheel)
+        # Linux (X11, Tk 8.6) reports the wheel as buttons 4 (up) and 5 (down)
+        self.canvas.bind("<Button-4>", lambda e: (setattr(e, "delta", 120), self._wheel(e))[1])
+        self.canvas.bind("<Button-5>", lambda e: (setattr(e, "delta", -120), self._wheel(e))[1])
         # Fixed-size message box (Samuel 9-25): width=1 so long text never widens the column,
         # height=2 lines so wrapping never changes its height. Only rewritten when the text changes.
         self.prev_lbl = tk.Label(f, text="", width=1, height=2, anchor="nw", justify="left", wraplength=380,
-                                 bg="#221a17", fg="#b8a890", font=("Segoe UI", 9))
+                                 bg="#221a17", fg="#b8a890", font=(UI_FONT, 9))
         # Samuel 9-25: the line under the preview is hidden. The widget stays (unmapped) so the
         # self-test can still read the render message; ART MISSING and errors go to Warnings.
         f.grid_propagate(True)
         ttk.Label(f, text="Warnings", style="Head.TLabel").grid(row=3, column=0, sticky="w", pady=(6, 0))
-        self.warn_txt = tk.Text(f, height=5, wrap="word", bg="#2e2420", fg="#ffb49a", relief="flat", font=("Segoe UI", 10))
+        self.warn_txt = tk.Text(f, height=5, wrap="word", bg="#2e2420", fg="#ffb49a", relief="flat", font=(UI_FONT, 10))
         self.warn_txt.grid(row=4, column=0, sticky="ew")
         self.warn_txt.configure(state="disabled")
 
@@ -1084,7 +1121,8 @@ class Studio:
     def _write_disk(self):
         """The only place that writes cards.json. Callers check _disk_changed() first (see _commit)."""
         # same bytes as the old text-mode writer on Windows: indent 1, UTF-8, CRLF line ends
-        data = json.dumps(self.doc, ensure_ascii=False, indent=1).replace("\n", os.linesep).encode("utf-8")
+        # (CRLF on every system, so a save on Linux doesn't rewrite every line of cards.json)
+        data = json.dumps(self.doc, ensure_ascii=False, indent=1).replace("\n", "\r\n").encode("utf-8")
         tmp = CARDS_JSON.with_suffix(".json.tmp")
         with open(tmp, "wb") as f:
             f.write(data)
@@ -1933,7 +1971,7 @@ class Studio:
 
     def _open(self, p):
         p = Path(p); p.mkdir(parents=True, exist_ok=True) if not p.suffix else None
-        try: os.startfile(str(p))
+        try: open_path(p)
         except Exception as ex: messagebox.showinfo(APP_TITLE, f"{p}\n\n{ex}")
 
     def on_close(self):
@@ -1983,7 +2021,11 @@ def main():
     root._single_instance_guard = guard
     try:
         ico = STUDIO / "app" / "card_studio.ico"
-        if ico.exists(): root.iconbitmap(default=str(ico))
+        if ico.exists():
+            if IS_WIN: root.iconbitmap(default=str(ico))
+            else:  # .ico window icons are Windows-only; elsewhere hand Tk the picture
+                root._icon = ImageTk.PhotoImage(Image.open(ico).convert("RGBA"))
+                root.iconphoto(True, root._icon)
     except Exception:
         pass
     def report(exc, val, tb):
@@ -1991,6 +2033,17 @@ def main():
         messagebox.showerror(APP_TITLE, f"Something went wrong:\n{val}\n\nDetails are in studio_log.txt")
     root.report_callback_exception = report
     app = Studio(root, selftest=selftest)
+    subs = E.font_substitutes()
+    if subs:
+        log("card fonts swapped: " + "; ".join(f"{k} -> {v}" for k, v in subs.items()))
+        if not selftest and not app.settings.get("font_notice_shown"):
+            app.settings["font_notice_shown"] = True; save_settings(app.settings)
+            root.after(600, lambda: messagebox.showinfo(APP_TITLE,
+                "This computer doesn't have the Windows card fonts, so close substitutes are used:\n\n"
+                + "\n".join(f"{k}  ->  {Path(v).name}" for k, v in subs.items())
+                + "\n\nCards still bake, but the lettering won't match bakes made on Windows exactly. "
+                "For an exact match, copy pala.ttf, palab.ttf and georgiab.ttf from C:\\Windows\\Fonts "
+                "on a Windows PC into assets/fonts here (see README_LINUX.md)."))
     if selftest:
         from selftest import run
         root.after(500, lambda: run(app, sys.modules[__name__]))

@@ -47,11 +47,96 @@ BASE = ROOT = _pick_root()
 _FONT_NAMES = ("pala.ttf", "palab.ttf", "georgiab.ttf")
 
 
-def _font_dir() -> Path:
+def _font_dir():
     local = ROOT / "fonts"
     if all((local / n).exists() for n in _FONT_NAMES):
         return local
-    return Path(r"C:\Windows\Fonts")
+    if os.name == "nt":
+        return Path(r"C:\Windows\Fonts")
+    return _FontFinder(local)
+
+
+# Linux / macOS (CardStudio_Linux, 2026-12-03). Windows is unchanged (above).
+# The card fonts are Windows fonts. Copy pala.ttf, palab.ttf and georgiab.ttf from C:\Windows\Fonts into
+# assets/fonts and bakes match Windows exactly. Without them each font is looked for in this order:
+#   1. the Windows file (any capitalisation) in assets/fonts or the system font folders
+#      (the ttf-mscorefonts-installer package puts Georgia there);
+#   2. the closest free font: Palatino -> URW P052 / TeX Gyre Pagella, Georgia -> Gelasio, last DejaVu Serif;
+#   3. whatever fontconfig (fc-match) offers for the family.
+# FONTS.substitutes lists every font that was swapped, so Card Studio can say the bakes won't match Windows.
+_FONT_ALIASES = {
+    "pala.ttf": (("pala.ttf", "palatino linotype.ttf"), "Palatino Linotype:regular",
+                 ("p052-roman.otf", "p052-roman.ttf", "p052-roman.t1", "texgyrepagella-regular.otf",
+                  "urwpalladiol-roma.otf", "gelasio-regular.ttf", "dejavuserif.ttf")),
+    "palab.ttf": (("palab.ttf", "palatino linotype bold.ttf"), "Palatino Linotype:bold",
+                  ("p052-bold.otf", "p052-bold.ttf", "texgyrepagella-bold.otf",
+                   "urwpalladiol-bold.otf", "gelasio-bold.ttf", "dejavuserif-bold.ttf")),
+    "georgiab.ttf": (("georgiab.ttf", "georgia_bold.ttf", "georgia bold.ttf"), "Georgia:bold",
+                     ("gelasio-bold.ttf", "p052-bold.otf", "texgyrepagella-bold.otf", "dejavuserif-bold.ttf")),
+}
+_SYSTEM_FONT_DIRS = (Path.home() / ".fonts", Path.home() / ".local/share/fonts", Path("/usr/local/share/fonts"),
+                     Path("/usr/share/fonts"), Path("/Library/Fonts"), Path.home() / "Library/Fonts",
+                     Path("/System/Library/Fonts"))
+
+
+class _FontFinder:
+    """Stands in for the fonts folder: FONTS / "pala.ttf" gives the best font file this computer has."""
+
+    def __init__(self, local: Path):
+        self.local = local
+        self.substitutes = {}  # "pala.ttf" -> the file used instead
+        self._cache, self._index = {}, None
+
+    def _files(self) -> dict:
+        if self._index is None:
+            self._index = {}
+            for d in (self.local,) + _SYSTEM_FONT_DIRS:  # earlier folders win
+                if not d.is_dir():
+                    continue
+                for dirpath, _dirs, names in os.walk(d):
+                    for n in names:
+                        self._index.setdefault(n.lower(), Path(dirpath) / n)
+        return self._index
+
+    def _resolve(self, name: str) -> Path:
+        same, family, close = _FONT_ALIASES.get(name.lower(), ((name.lower(),), "", ()))
+        files = self._files()
+        for n in same:
+            if n in files:
+                return files[n]
+        for n in close:
+            if n in files:
+                self.substitutes[name] = files[n]
+                return files[n]
+        if family:
+            import subprocess
+            try:
+                out = subprocess.run(["fc-match", "-f", "%{file}", family], capture_output=True, text=True, timeout=5)
+                if out.returncode == 0 and out.stdout.strip() and Path(out.stdout.strip()).is_file():
+                    self.substitutes[name] = Path(out.stdout.strip())
+                    return self.substitutes[name]
+            except (OSError, subprocess.SubprocessError):
+                pass
+        return self.local / name  # not found: the bake fails with the usual "cannot open resource"
+
+    def __truediv__(self, name) -> Path:
+        name = str(name)
+        if name not in self._cache:
+            self._cache[name] = self._resolve(name)
+        return self._cache[name]
+
+    def __str__(self) -> str:
+        used = {n: str(self / n) for n in _FONT_NAMES}
+        return "; ".join(f"{n} -> {p}" for n, p in used.items())
+
+
+def font_substitutes() -> dict:
+    """{windows font name: file used instead} when this computer lacks the Windows card fonts; {} otherwise."""
+    if isinstance(FONTS, _FontFinder):
+        for n in _FONT_NAMES:
+            FONTS / n
+        return dict(FONTS.substitutes)
+    return {}
 
 
 OUT = STUDIO / "exports"
