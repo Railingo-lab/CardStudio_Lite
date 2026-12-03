@@ -1,0 +1,19 @@
+{
+ "schema": 1,
+ "asset_root_note": "Paths are relative to the asset root (cards folder today; CardStudio/assets after packaging).",
+ "fields": [
+  "deck",
+  "title",
+  "type",
+  "rarity",
+  "power",
+  "blood",
+  "text",
+  "flavor",
+  "art",
+  "art_zoom",
+  "art_dx",
+  "art_dy"
+ ],
+ "cards": []
+}
