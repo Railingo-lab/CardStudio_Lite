@@ -1,0 +1,6 @@
+# Made by Card Studio while it runs, or too big to share here
+__pycache__/
+_cache/
+assets/video/
+card_videos.json
+tools/ffmpeg/
