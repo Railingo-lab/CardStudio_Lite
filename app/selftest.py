@@ -304,7 +304,35 @@ def run(app, mod):
         report.append(("tp blank offsets restored", (bo_path.read_bytes() if bo_path.exists() else None) == bo_before))
         app.dirty = False
 
+    # ---- Video window (2026-12-31): a 12-frame loop, so the check stays short
+    vid = {}
     @step(1500)
+    def vid1():
+        app.dirty = False
+        cid = next((r["id"] for r in app.rows if r.get("status") == "ok" and not r.get("hold") and not CS.art_missing(r) and not CS.missing_fields(r)), None)
+        if not cid: report.append(("video", "SKIPPED: no card with art")); return
+        select(cid); vid["before"] = CS.CARDS_JSON.read_bytes()
+        app.open_video(); w = vid["w"] = app.video_win
+        import claws_video as V
+        report.append(("video: ffmpeg", V.find_ffmpeg()))
+        V.BUILTIN_N = 12; w.v["source"].set("builtin"); w.sheen_on.set(True); w._changed(); w.export()
+
+    def vid_wait(tries=60):
+        w = vid.get("w")
+        if w is not None and w.job is not None and tries: app.root.after(1000, lambda: vid_wait(tries - 1)); return
+        vid["waited"] = 60 - tries
+        if w is None: return
+        import claws_video as V
+        p = w.last_export
+        report.append(("video export", "OK" if p and p.is_file() and V.probe(p)[:2] == (1216, 1632) else "FAIL", str(p), "error", w.last_error))
+        w.close()
+        saved = json.loads(CS.VIDEO_JSON.read_text(encoding="utf-8")) if CS.VIDEO_JSON.exists() else {}
+        report.append(("video settings kept, cards.json untouched", "OK" if saved and CS.CARDS_JSON.read_bytes() == vid["before"] else "FAIL", saved))
+
+    @step(500)
+    def vid2(): vid_wait()
+
+    @step(45000)
     def s11():
         CS.CARDS_JSON.write_bytes(original)
         restore_bo()

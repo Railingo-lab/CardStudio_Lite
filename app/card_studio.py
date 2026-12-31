@@ -43,6 +43,7 @@ except Exception:
 CARDS_JSON = STUDIO / "cards.json"
 RETIRED_JSON = STUDIO / "cards_RETIRED.json"  # Delete moves cards here (2026-11-28)
 SETTINGS_JSON = STUDIO / "studio_settings.json"
+VIDEO_JSON = STUDIO / "card_videos.json"  # the Video window's choices per card (2026-12-31); cards.json stays out of it
 RENDER_LOCK = threading.Lock()
 APP_TITLE = "Claws Card Studio"
 
@@ -665,6 +666,7 @@ class Studio:
         bf2 = ttk.Frame(outer, padding=(0, 0, 0, 6)); bf2.grid(row=3, column=0, columnspan=2, sticky="ew")
         ttk.Button(bf2, text="Bake this card  (Ctrl+B)", command=self.bake_one, style="Accent.TButton").pack(side="right")
         ttk.Button(bf2, text="Bake to review", command=self.review_one).pack(side="right", padx=4)
+        ttk.Button(bf2, text="Video...", command=self.open_video).pack(side="left")
 
     def _build_preview(self, main):
         f = ttk.Frame(main); f.grid(row=0, column=2, sticky="nsew", padx=(6, 0))
@@ -1739,6 +1741,18 @@ class Studio:
         self._art_dlg = None
         return res["v"]
 
+    def open_video(self):
+        """The Video window: a moving background for this card, exported as a looping MP4 (Samuel 2026-12-31)."""
+        if self.cur is None or self.busy or getattr(self, "video_win", None) is not None: return
+        r = self.form_row()
+        miss = missing_fields(r)
+        if miss:
+            messagebox.showwarning(APP_TITLE, "This card can't get a video yet. Missing: " + ", ".join(miss)); return
+        if art_missing(r) and not self._ask("This card's art is missing, so the video would show an empty dark art well. Open the Video window anyway?"):
+            return
+        import video_window
+        self.video_win = video_window.VideoWindow(self, json.loads(json.dumps(r)), dict(json=VIDEO_JSON, title=APP_TITLE, lock=RENDER_LOCK, log=log, sha=sha))
+
     def review_one(self):
         """Bake this card as a draft into _REVIEW. The live bake and cards.json's bake record stay as they are."""
         if self.cur is None or self.busy: return
@@ -1948,14 +1962,15 @@ def selftest_sandbox():
     """Bug B1 (2026-11-28): the self-test runs on temporary copies of cards.json, cards_RETIRED.json,
     studio_settings.json and blank_offsets.json, so it never writes the real ones (it used to write cards.json
     and then put its starting copy back, losing anything another tool saved meanwhile)."""
-    global CARDS_JSON, RETIRED_JSON, SETTINGS_JSON
+    global CARDS_JSON, RETIRED_JSON, SETTINGS_JSON, VIDEO_JSON
     import tempfile
     tmp = Path(tempfile.mkdtemp(prefix="cardstudio_selftest_"))
-    for src in (CARDS_JSON, RETIRED_JSON, SETTINGS_JSON):
+    for src in (CARDS_JSON, RETIRED_JSON, SETTINGS_JSON, VIDEO_JSON):
         if src.exists(): shutil.copy2(src, tmp / src.name)
     bo = E.blank_offsets_path()
     if bo.exists(): shutil.copy2(bo, tmp / "blank_offsets.json")
     CARDS_JSON, RETIRED_JSON, SETTINGS_JSON = tmp / "cards.json", tmp / "cards_RETIRED.json", tmp / "studio_settings.json"
+    VIDEO_JSON = tmp / "card_videos.json"
     E.blank_offsets_path = lambda: tmp / "blank_offsets.json"
     log("self-test sandbox " + str(tmp))
     return tmp

@@ -76,6 +76,8 @@ TYPE_TEXTURE_FOR = {
 }
 MASKS = BASE / "art" / "masks"
 FONTS = _font_dir()
+# Samuel 2026-12-31: flavor text is drawn in italics (Palatino Linotype Italic).
+FLAVOR_FONT = next((p for p in (FONTS / "palai.ttf", Path(r"C:\Windows\Fonts\palai.ttf")) if p.exists()), FONTS / "pala.ttf")
 
 # Calibrated for 1216x1632 blanks (art bottom kisses type bar ~y 1105)
 ART_BOX = (126, 221, 1090, 1104)  # full Magic well from hard PNG
@@ -1400,8 +1402,9 @@ def render_image(spec):
                     break
             el = "flavor" if li >= fstart else "desc"
             ox, oy = off[el]
-            tdraw.text((x0 + 14 + ox, y + oy), line, font=f, fill=INK + (255,))
-            ink[el] = _union(ink.get(el), tdraw.textbbox((x0 + 14 + ox, y + oy), line, font=f))
+            lf = font(FLAVOR_FONT, body_size) if el == "flavor" else f
+            tdraw.text((x0 + 14 + ox, y + oy), line, font=lf, fill=INK + (255,))
+            ink[el] = _union(ink.get(el), tdraw.textbbox((x0 + 14 + ox, y + oy), line, font=lf))
         y += h
     boxes["desc"] = boxes["flavor"] = text_bbox
     # draw blood onto overlay via temp RGB then alpha

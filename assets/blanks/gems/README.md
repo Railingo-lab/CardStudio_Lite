@@ -14,4 +14,7 @@ dimensions, the character's type, and that gem's photo for the trim. Every type 
 | peridot_damian.jpg | Damian | Physical |
 | emerald_chadovsky.jpg | Chadovsky | Chivalry |
 
+Each one also has an animated version with the same name and `.mp4` (a looping video of the empty frame), which
+Card Studio's Video window uses.
+
 Equipment gemstones are still unwired.

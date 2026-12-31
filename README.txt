@@ -2,11 +2,15 @@ CLAWS CARD STUDIO
 In the Claws of the Eagle card editor
 ======================================
 
-THIS COPY (LITE, 2026-11-28)
+THIS COPY (LITE, 2026-12-31)
 This is the Lite copy, made for sharing. It starts with an empty card list
 and no card art, so it's small enough to zip and send. Make a card with
 New card, pick its picture with Browse..., fill in the form and bake it.
-Everything else works the same as in the full studio.
+Everything else works the same as in the full studio. Making videos needs one
+extra download, ffmpeg (see VIDEO CARDS).
+
+New in this version: the Video... button (moving card backgrounds and a holo
+sheen, saved as looping MP4s), 14 animated blanks, and flavor text in italics.
 
 
 WHAT IT IS
@@ -174,6 +178,53 @@ BAKING
     sheets go to <your output folder>\_contact_sheets\.
 
 
+VIDEO CARDS
+  - "Video..." under the form gives the card you're on a moving background and
+    saves it as a looping MP4. Art and text stay still.
+  - Moving background:
+      Animated blank      A looping video of the empty card frame. It sits next to
+                          the still blank under the same name, for example
+                          assets\blanks\gems\ruby_lilly.jpg and ruby_lilly.mp4.
+                          Every card on that blank can use it. It should be
+                          1216x1632, 24 frames a second, and already loop.
+      Built-in animation  The studio moves the card's own background.
+      A video file        Any video you pick. If it shows one of the card frames,
+                          the studio lines it up by itself. Otherwise it fills the
+                          card behind the frame, and you can zoom and move it.
+                          The end is melted into the start so it loops. Slow makes
+                          it half speed; the first time takes a few minutes.
+      Still background    Nothing moves but the holo sheen.
+  - Holo sheen adds the moving shine on the trim of any card. Tick On and use the
+    slider for its strength (2.3 is the softer gem strength). Gem cards start with
+    it on.
+  - Preview plays the loop. It starts rough and gets smooth. Export video writes
+    <your output folder>\_VIDEO\<character>\<card>.mp4. An earlier video of the
+    same card moves to _older_versions.
+  - In Tabletop Simulator, use the MP4 as the face of a custom card. If the game is
+    already using that same file, close the game before you export it again.
+  - Your choices are kept in card_videos.json. cards.json isn't changed.
+  - Videos you pick are copied to assets\video. _cache\video holds slowed-down
+    copies; it's safe to empty.
+  - tools\export_card_videos.py exports several cards at once from their animated
+    blanks (needs Python).
+
+Animated blanks in this copy: all seven gem blanks, and the Blood blanks for
+magic, psychic, shadow, religion, physical_damian, german_equipment and
+soviet_equipment. Cards on any other blank can use the built-in animation, a
+video file or the holo sheen.
+
+Videos need ffmpeg, a free program that reads and writes video files. It isn't
+included here because it's over 100 MB and has its own license (GPL). You only
+have to get it once:
+  1. Go to https://www.gyan.dev/ffmpeg/builds/ and download
+     ffmpeg-release-essentials.zip.
+  2. Open the zip, go into its bin folder, and copy ffmpeg.exe into
+     tools\ffmpeg inside the CardStudio folder. Make the ffmpeg folder if it
+     isn't there. The file should end up at tools\ffmpeg\ffmpeg.exe.
+Card Studio also uses an ffmpeg that's already installed, if Windows can find it
+on the PATH. Without ffmpeg, everything except the Video window still works.
+
+
 WHERE THINGS ARE SAVED
   cards.json         Every card. Save card writes it straight away. If another
                      program changed cards.json while the studio was open,
@@ -183,7 +234,8 @@ WHERE THINGS ARE SAVED
   cards_RETIRED.json Cards taken out with Delete.
   studio_settings.json  The output folder you picked. Delete it to be asked
                      again.
-  Your output folder Baked JPGs and contact sheets.
+  card_videos.json   Your Video window choices for each card.
+  Your output folder Baked JPGs, contact sheets and card videos.
   assets\            Card blanks, gem blanks, masks, textures, the power fist
                      and type icons, plus any art you've picked with Browse...
   _backup\cards_json A copy of cards.json made every time the studio opens.
@@ -196,12 +248,13 @@ WHERE THINGS ARE SAVED
 SHARING
 To give someone else the studio, zip the whole folder and send it.
 They unzip it anywhere (Desktop, Documents, a USB stick) and double-click
-"Start Card Studio.bat". The _backup folder and studio_log.txt can be left out.
+"Start Card Studio.bat". The _backup and _cache folders and studio_log.txt can
+be left out.
 
 
 FOR SAMUEL (REBUILDING THE PROGRAM)
-The program is built from app\card_studio.py and engine\claws_engine.py.
-After changing either one, run tools\build_exe.bat to rebuild
+The program is built from the Python files in app\, engine\ and tools\holo\.
+After changing any of them, run tools\build_exe.bat to rebuild
 "Card Studio\Card Studio.exe". It needs Python with PyInstaller, Pillow and
 numpy. The --selftest check is written for the full studio's card list, so
 it doesn't apply to this empty Lite copy.
